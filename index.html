@@ -1,0 +1,47 @@
+<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0a1418"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><title>Breath practice</title>
+<style>
+:root{--bg:#0a1418;--tx:#d9e6e4;--ac:#6fb7a8;--mu:#6d8a88;--pn:#12242a}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:17px/1.5 system-ui,sans-serif}
+#app{max-width:30rem;margin:auto;padding:1.2rem;padding-top:calc(1.2rem + env(safe-area-inset-top));min-height:100%;display:flex;flex-direction:column;gap:.9rem}
+h1{font:400 1.7rem Georgia,serif;margin:.2rem 0}
+select,button{font:inherit;color:var(--tx);background:var(--pn);border:1px solid #24424a;border-radius:.6rem;padding:.9rem;width:100%}
+button.p{background:var(--ac);color:#06201b;border:0;font-weight:600}
+label{color:var(--mu);display:block;margin:.5rem 0 .2rem}.m{color:var(--mu);font-size:.9rem;margin:0}
+#c{width:60vw;max-width:15rem;aspect-ratio:1;border-radius:50%;background:radial-gradient(var(--ac),#1c4b47);margin:1.5rem auto;transform:scale(.5)}
+.big{font:400 2.4rem Georgia,serif;text-align:center}
+</style></head><body><div id="app"></div><script src="logic.js"></script><script>
+const $=document.getElementById('app'),LG=Logic;
+let st=JSON.parse(localStorage.getItem('bt1')||'null')||LG.newState(),lang=localStorage.getItem('btl')||(navigator.language.startsWith('nl')?'nl':'en'),ac,wl,raf,run_=0,tm=[];
+const T={nl:{lvl:'Niveau',mx:'hoogst bereikt',len:'Lengte (min)',pace:'Tempo (in/uit, sec)',go:'Start',lang:'English',ok:'Ik begrijp het, start',
+intro:"Dit is een ademhalingsoefening. Zit of lig ontspannen, in een veilige omgeving. Oefen alleen op het droge. Onder water: nooit pauzeren tussen ademhalingen of een tempo forceren. Voel je je duizelig of onwel: stop en bespreek dit met een arts.",
+in:'In',out:'Uit',stop:'Stop',q:'Hield je het tempo vol?',a:['Helemaal','Meer dan de helft','Minder dan de helft'],ext:'Verlengen naar',min:'minuten?',ready:'Rustig in, eerst je buik. Langzaam en zacht uit.',slow:'We vertragen geleidelijk.',tgt:'Dit is je tempo voor de rest van de sessie.'},
+en:{lvl:'Level',mx:'highest reached',len:'Length (min)',pace:'Pace (in/out, sec)',go:'Start',lang:'Nederlands',ok:'I understand, start',
+intro:"This is a breathing exercise. Sit or lie down relaxed, in a safe environment. Practise on land only. Underwater, never pause between breaths or force a pace. If you feel dizzy or unwell, stop and talk to a medical professional.",
+in:'In',out:'Out',stop:'Stop',q:'Did you keep the pace?',a:['Fully','More than half the time','Less than half the time'],ext:'Extend to',min:'minutes?',ready:'Quiet breath in, belly first. Slow, soft breath out.',slow:"We'll slow down gradually.",tgt:'This is your pace for the rest of the session.'}};
+const t=k=>T[lang][k],save=()=>localStorage.setItem('bt1',JSON.stringify(st));
+const opts=(a,b,s)=>Array.from({length:b-a+1},(_,i)=>`<option ${a+i==s?'selected':''}>${a+i}</option>`).join('');
+function home(){LG.gaps(st,LG.add(LG.dk(),-1));save();const C=LG.L[st.C-1],M=LG.L[st.LM-1];
+$.innerHTML=`<h1>Breath</h1><p class=m>${t('lvl')} ${st.C} · ${C.len} min · ${LG.P[C.p].join('/')} · ${t('mx')} ${st.LM}</p>
+<div><label>${t('len')}</label><select id=l>${opts(2,M.len,C.len)}</select><label>${t('pace')}</label><select id=p>${LG.P.slice(0,M.p+1).map((x,i)=>`<option value=${i} ${i==C.p?'selected':''}>${x.join('/')}</option>`).join('')}</select></div>
+<button class=p id=s>${t('go')}</button><button id=g>${t('lang')}</button>`;
+s.onclick=()=>brief(+l.value,+p.value);g.onclick=()=>{lang=lang=='nl'?'en':'nl';localStorage.setItem('btl',lang);home()}}
+function brief(len,p){$.innerHTML=`<h1>Breath</h1><p>${t('intro')}</p><button class=p id=s>${t('ok')}</button><button id=b>←</button>`;s.onclick=()=>run(len,p);b.onclick=home}
+function tn(at,f){const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(.12,at+.03);g.gain.exponentialRampToValueAtTime(.001,at+.25);o.connect(g).connect(ac.destination);o.start(at);o.stop(at+.3)}
+const say=(x,ms)=>tm.push(setTimeout(()=>{const u=new SpeechSynthesisUtterance(x);u.lang=lang=='nl'?'nl-NL':'en-US';speechSynthesis.speak(u)},ms));
+async function wlock(){try{wl=await navigator.wakeLock.request('screen')}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(run_&&document.visibilityState=='visible')wlock()});
+function stopAll(){run_=0;cancelAnimationFrame(raf);tm.forEach(clearTimeout);tm=[];speechSynthesis.cancel();ac&&ac.close();wl&&wl.release()}
+async function run(len,p){const pl=LG.plan(len,p);run_=1;ac=new AudioContext();await ac.resume();wlock();
+const t0=ac.currentTime+1.5,z=pl[pl.length-1],end=z.t+z.i+z.o,w=Math.min(p*30,len*30);
+pl.forEach(b=>{tn(t0+b.t,520);tn(t0+b.t+b.i,390)});if(p){say(t('slow'),1500);say(t('tgt'),1500+w*1000)}
+$.innerHTML=`<p class=m>${t('ready')}</p><div id=c></div><div class=big id=ph></div><p class=m id=rm style="text-align:center"></p><button id=x>${t('stop')}</button>`;
+let k=0;(function f(){const n=ac.currentTime-t0;if(n>=end)return fin(len,p);
+if(n>=0){while(k<pl.length-1&&n>=pl[k+1].t)k++;const b=pl[k],u=n-b.t,inh=u<b.i,r=inh?u/b.i:1-(u-b.i)/b.o;
+c.style.transform=`scale(${.5+.5*r})`;ph.textContent=inh?t('in'):t('out');rm.textContent=Math.ceil((end-n)/60)+' min'}
+raf=requestAnimationFrame(f)})();x.onclick=()=>{stopAll();home()}}
+function fin(len,p){stopAll();$.innerHTML=`<h1>${t('q')}</h1>`+t('a').map((a,i)=>`<button data-v=${i}>${a}</button>`).join('');
+$.querySelectorAll('button').forEach(b=>b.onclick=()=>{if(b.dataset.v==0){LG.record(st,LG.dk(),LG.lvl(len,p));st.log.push([LG.dk(),len,p]);st.log=st.log.slice(-200);
+if(st.raw>st.cap&&st.cap<25&&confirm(`${t('ext')} ${LG.L[st.cap].len} ${t('min')}`))LG.extend(st)}save();home()})}
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+home();
+</script></body></html>

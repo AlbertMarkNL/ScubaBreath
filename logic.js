@@ -1,0 +1,23 @@
+(function(g){
+const P=[[2,4],[2,5],[3,5],[3,6],[3,7],[4,7],[4,8]],L=[];
+[[2,0],[3,0],[4,0],[5,0],[5,1],[5,2],[5,3],[6,3],[7,3],[8,3],[8,4],[8,5],[8,6],[9,6],[10,6]].forEach(a=>L.push({len:a[0],p:a[1]}));
+for(let m=11;m<=20;m++)L.push({len:m,p:6});
+const lvl=(len,p)=>{let r=0;L.forEach((l,i)=>{if(l.len<=len&&l.p<=p)r=i+1});return r};
+// day key with 04:00 rollover
+const dk=(n=new Date())=>{const d=new Date(n-4*36e5),z=x=>String(x).padStart(2,'0');return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())};
+const add=(k,n)=>{const [y,m,d]=k.split('-').map(Number);return new Date(Date.UTC(y,m-1,d+n)).toISOString().slice(0,10)};
+const newState=()=>({C:1,LM:1,cap:15,raw:1,day:{},last:null,log:[]});
+function ev(s,k){const t=s.day[k]||0,y=s.day[add(k,-1)]||0,p=s.C;let c;
+ if(t&&y){const m=Math.min(t,y);c=m>=p?Math.max(Math.max(t,y),m+1):Math.max(t,y)}else c=Math.max(p,t);
+ s.raw=c;s.C=Math.min(c,s.cap);s.LM=Math.max(s.LM,s.C);return s.C}
+// fill days without a counted session: previous day's level minus 1 (floor 1)
+function gaps(s,upTo){if(!s.last)return;for(let k=add(s.last,1);k<=upTo;k=add(k,1)){
+ if(!s.day[k]){s.day[k]=Math.max(1,(s.day[add(k,-1)]||1)-1);ev(s,k)}s.last=k}}
+function record(s,k,level){gaps(s,add(k,-1));s.day[k]=Math.max(s.day[k]||0,level);ev(s,k);s.last=k}
+function extend(s){s.cap=Math.min(25,s.cap+1);s.C=Math.min(s.raw,s.cap);s.LM=Math.max(s.LM,s.C)}
+// breath list: warm-up steps through paces from 2/4, 30 s per step, max 50% of session
+function plan(len,p){const T=len*60,w=Math.min(p*30,T/2),sd=p?w/p:0,o=[];let t=0;
+ while(t<T){const i=p&&t<w?Math.floor(t/sd):p,[a,b]=P[i];o.push({t,i:a,o:b});t+=a+b}return o}
+g.Logic={P,L,lvl,dk,add,newState,ev,gaps,record,extend,plan};
+if(typeof module!=='undefined')module.exports=g.Logic;
+})(typeof window!=='undefined'?window:globalThis);
