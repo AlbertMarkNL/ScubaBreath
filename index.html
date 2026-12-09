@@ -1,47 +1,89 @@
-<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0a1418"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><title>Breath practice</title>
+<!doctype html><html lang="nl" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0a1418"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><title>Breath practice</title>
 <style>
-:root{--bg:#0a1418;--tx:#d9e6e4;--ac:#6fb7a8;--mu:#6d8a88;--pn:#12242a}
+:root{--bg:#0a1418;--tx:#d9e6e4;--ac:#6fb7a8;--ac2:#1c4b47;--mu:#6d8a88;--pn:#12242a;--bd:#24424a;--on:#06201b}
+html[data-theme=light]{--bg:#f3f6f5;--tx:#12303a;--ac:#2f7f72;--ac2:#a9d6cc;--mu:#5a7673;--pn:#e3ecea;--bd:#b7cdc9;--on:#fff}
 *{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:17px/1.5 system-ui,sans-serif}
 #app{max-width:30rem;margin:auto;padding:1.2rem;padding-top:calc(1.2rem + env(safe-area-inset-top));min-height:100%;display:flex;flex-direction:column;gap:.9rem}
-h1{font:400 1.7rem Georgia,serif;margin:.2rem 0}
-select,button{font:inherit;color:var(--tx);background:var(--pn);border:1px solid #24424a;border-radius:.6rem;padding:.9rem;width:100%}
-button.p{background:var(--ac);color:#06201b;border:0;font-weight:600}
+h1{font:400 1.6rem Georgia,serif;margin:.2rem 0}
+select,button,input{font:inherit;color:var(--tx);background:var(--pn);border:1px solid var(--bd);border-radius:.6rem;padding:.9rem;width:100%}
+button.p{background:var(--ac);color:var(--on);border:0;font-weight:600}button:disabled{opacity:.45}
 label{color:var(--mu);display:block;margin:.5rem 0 .2rem}.m{color:var(--mu);font-size:.9rem;margin:0}
-#c{width:60vw;max-width:15rem;aspect-ratio:1;border-radius:50%;background:radial-gradient(var(--ac),#1c4b47);margin:1.5rem auto;transform:scale(.5)}
+#c{width:60vw;max-width:15rem;aspect-ratio:1;border-radius:50%;background:radial-gradient(var(--ac),var(--ac2));margin:1.5rem auto;transform:scale(.5)}
 .big{font:400 2.4rem Georgia,serif;text-align:center}
 </style></head><body><div id="app"></div><script src="logic.js"></script><script>
-const $=document.getElementById('app'),LG=Logic;
-let st=JSON.parse(localStorage.getItem('bt1')||'null')||LG.newState(),lang=localStorage.getItem('btl')||(navigator.language.startsWith('nl')?'nl':'en'),ac,wl,raf,run_=0,tm=[];
-const T={nl:{lvl:'Niveau',mx:'hoogst bereikt',len:'Lengte (min)',pace:'Tempo (in/uit, sec)',go:'Start',lang:'English',ok:'Ik begrijp het, start',
+const $=document.getElementById('app'),LG=Logic,q=s=>$.querySelector(s);
+let st=JSON.parse(localStorage.getItem('bt1')||'null')||LG.newState(),lang=localStorage.getItem('btl')||(navigator.language.startsWith('nl')?'nl':'en'),ac,wl,raf,run_=0,tm=[];st.pb=st.pb||[];
+const th=()=>localStorage.getItem('btt')||'dark',mmss=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+function applyTh(){document.documentElement.dataset.theme=th();document.querySelector('meta[name=theme-color]').content=th()=='dark'?'#0a1418':'#f3f6f5'}
+const S1={nl:"Je adem inhouden brengt altijd risico's met zich mee. Train alleen liggend op je bed. Nooit in of bij water, nooit tijdens het autorijden. Niet na alcohol. Train alleen als je je goed voelt. Word je duizelig, krijg je tintelingen of verandert je zicht: stop en bespreek dit met een arts. Jij bepaalt zelf wanneer je stopt. Veilig en voorzichtig trainen is je eigen verantwoordelijkheid.",
+en:"Holding your breath always carries risk. Train only lying on your bed. Never in or near water, never while driving. Not after alcohol. Train only when you feel well. If you feel dizzy, tingly or notice changes in your vision, stop and talk to a medical professional. You decide when to stop. Training carefully and safely is your own responsibility."};
+const lab=s=>{const m=Math.floor(s/60);return lang=='nl'?(s<60?s+' seconden':m+(m>1?' minuten':' minuut')+(s%60?' en 30 seconden':'')):(s<60?s+' seconds':m+(m>1?' minutes':' minute')+(s%60?' and 30 seconds':''))};
+const T={nl:{m1:'Scuba ademtraining',m2:'Freedive ademtraining',m3:'Instellingen',soon:'binnenkort',back:'Terug',theme:'Thema',dark:'Donker',light:'Licht',lg:'Taal',
+pb:'Persoonlijk record (ontspannen hold)',pbnone:'Nog geen PB',mn:'minuten',sc:'seconden',savepb:'PB opslaan',meas:'Meten met stopwatch',
+c2:'Een PB boven 2:00 is gevorderd. Zorg dat het een ontspannen hold is, geen forceren. Doorgaan?',c5:'Meer dan 5 minuten je adem inhouden is uitzonderlijk. Weet je zeker dat je het goed hebt ingevoerd?',
+cap:'Je PB mag binnen 4 weken maximaal 20% stijgen. Opgeslagen als {x}. Meet later opnieuw voor een hogere waarde.',
+pbg:'Doe eerst 2 of 3 korte, ontspannen holds. Doe dan één ontspannen maximale hold en stop bij de eerste sterke prikkel. Niet forceren.',begin:'Start hold',end:'Stop',use:'Opslaan als PB',disc:'Weggooien',
+lvl:'Niveau',mx:'hoogst bereikt',len:'Lengte (min)',pace:'Tempo (in/uit, sec)',go:'Start',ok:'Ik begrijp het, start',
 intro:"Dit is een ademhalingsoefening. Zit of lig ontspannen, in een veilige omgeving. Oefen alleen op het droge. Onder water: nooit pauzeren tussen ademhalingen of een tempo forceren. Voel je je duizelig of onwel: stop en bespreek dit met een arts.",
-in:'In',out:'Uit',stop:'Stop',q:'Hield je het tempo vol?',a:['Helemaal','Meer dan de helft','Minder dan de helft'],ext:'Verlengen naar',min:'minuten?',ready:'Rustig in, eerst je buik. Langzaam en zacht uit.',slow:'We vertragen geleidelijk.',tgt:'Dit is je tempo voor de rest van de sessie.'},
-en:{lvl:'Level',mx:'highest reached',len:'Length (min)',pace:'Pace (in/out, sec)',go:'Start',lang:'Nederlands',ok:'I understand, start',
+i2:(i,o,p)=>`Ga comfortabel zitten of liggen en maak je klaar. Vandaag doen we ${i} seconden in en ${o} seconden uit.${p?' We beginnen met opwarmen op 2 seconden in en 4 seconden uit, en vertragen geleidelijk.':''} Maak je klaar.`,cd:['drie','twee','één'],
+pr:s=>`Goed bezig. ${lab(s)}. Blijf ontspannen. Adem in, eerst je buik.`,tgt:'Dit is je tempo voor de rest van de sessie.',
+in:'In',out:'Uit',stop:'Stop',q:'Hield je het tempo vol?',a:['Helemaal','Meer dan de helft','Minder dan de helft'],ext:'Verlengen naar',min:'minuten?',ready:'Even geduld: de uitleg start zo.'},
+en:{m1:'Scuba breath training',m2:'Free dive breath training',m3:'Settings',soon:'soon',back:'Back',theme:'Theme',dark:'Dark',light:'Light',lg:'Language',
+pb:'Personal best (relaxed hold)',pbnone:'No PB yet',mn:'minutes',sc:'seconds',savepb:'Save PB',meas:'Measure with stopwatch',
+c2:'A PB over 2:00 is advanced. Make sure it is a relaxed hold, not a push. Continue?',c5:'Holding your breath longer than 5 minutes is exceptional. Are you sure you entered it correctly?',
+cap:'Your PB can rise at most 20% within 4 weeks. Saved as {x}. Re-test later for a higher value.',
+pbg:'First do 2 or 3 short, relaxed holds. Then do one relaxed maximum hold and stop at the first strong urge. Do not push.',begin:'Start hold',end:'Stop',use:'Save as PB',disc:'Discard',
+lvl:'Level',mx:'highest reached',len:'Length (min)',pace:'Pace (in/out, sec)',go:'Start',ok:'I understand, start',
 intro:"This is a breathing exercise. Sit or lie down relaxed, in a safe environment. Practise on land only. Underwater, never pause between breaths or force a pace. If you feel dizzy or unwell, stop and talk to a medical professional.",
-in:'In',out:'Out',stop:'Stop',q:'Did you keep the pace?',a:['Fully','More than half the time','Less than half the time'],ext:'Extend to',min:'minutes?',ready:'Quiet breath in, belly first. Slow, soft breath out.',slow:"We'll slow down gradually.",tgt:'This is your pace for the rest of the session.'}};
+i2:(i,o,p)=>`Get comfortable and ready. Today we're doing ${i} seconds in, ${o} seconds out.${p?' We start warming up at 2 seconds in, 4 seconds out, and slow down gradually.':''} Get ready.`,cd:['three','two','one'],
+pr:s=>`Good job. ${lab(s)}. Stay relaxed. Breathe in, belly first.`,tgt:'This is your pace for the rest of the session.',
+in:'In',out:'Out',stop:'Stop',q:'Did you keep the pace?',a:['Fully','More than half the time','Less than half the time'],ext:'Extend to',min:'minutes?',ready:'One moment: the guidance starts now.'}};
 const t=k=>T[lang][k],save=()=>localStorage.setItem('bt1',JSON.stringify(st));
 const opts=(a,b,s)=>Array.from({length:b-a+1},(_,i)=>`<option ${a+i==s?'selected':''}>${a+i}</option>`).join('');
-function home(){LG.gaps(st,LG.add(LG.dk(),-1));save();const C=LG.L[st.C-1],M=LG.L[st.LM-1];
-$.innerHTML=`<h1>Breath</h1><p class=m>${t('lvl')} ${st.C} · ${C.len} min · ${LG.P[C.p].join('/')} · ${t('mx')} ${st.LM}</p>
+function menu(){LG.gaps(st,LG.add(LG.dk(),-1));save();applyTh();
+$.innerHTML=`<h1>Breath</h1><button class=p id=a>${t('m1')}</button><button disabled>${t('m2')} (${t('soon')})</button><button id=b>${t('m3')}</button>`;q('#a').onclick=scuba;q('#b').onclick=sett}
+function scuba(){const C=LG.L[st.C-1],M=LG.L[st.LM-1];
+$.innerHTML=`<h1>${t('m1')}</h1><p class=m>${t('lvl')} ${st.C} · ${C.len} min · ${LG.P[C.p].join('/')} · ${t('mx')} ${st.LM}</p>
 <div><label>${t('len')}</label><select id=l>${opts(2,M.len,C.len)}</select><label>${t('pace')}</label><select id=p>${LG.P.slice(0,M.p+1).map((x,i)=>`<option value=${i} ${i==C.p?'selected':''}>${x.join('/')}</option>`).join('')}</select></div>
-<button class=p id=s>${t('go')}</button><button id=g>${t('lang')}</button>`;
-s.onclick=()=>brief(+l.value,+p.value);g.onclick=()=>{lang=lang=='nl'?'en':'nl';localStorage.setItem('btl',lang);home()}}
-function brief(len,p){$.innerHTML=`<h1>Breath</h1><p>${t('intro')}</p><button class=p id=s>${t('ok')}</button><button id=b>←</button>`;s.onclick=()=>run(len,p);b.onclick=home}
+<button class=p id=s>${t('go')}</button><button id=bk>${t('back')}</button>`;
+q('#s').onclick=()=>brief(+q('#l').value,+q('#p').value);q('#bk').onclick=menu}
+function brief(len,p){$.innerHTML=`<h1>${t('m1')}</h1><p>${t('intro')}</p><button class=p id=s>${t('ok')}</button><button id=bk>${t('back')}</button>`;q('#s').onclick=()=>run(len,p);q('#bk').onclick=scuba}
+function sett(){const l=st.pb[st.pb.length-1],o=(v,n,c)=>`<option value=${v} ${c==v?'selected':''}>${n}</option>`;
+$.innerHTML=`<h1>${t('m3')}</h1><label>${t('theme')}</label><select id=th>${o('dark',t('dark'),th())}${o('light',t('light'),th())}</select>
+<label>${t('lg')}</label><select id=lg>${o('nl','Nederlands',lang)}${o('en','English',lang)}</select>
+<h1>${t('pb')}</h1><p class=m>${l?mmss(l.s)+' · '+l.d:t('pbnone')}</p>
+<div style="display:flex;gap:.5rem"><input id=pm type=number min=0 inputmode=numeric placeholder="${t('mn')}"><input id=ps type=number min=0 max=59 inputmode=numeric placeholder="${t('sc')}"></div>
+<button class=p id=sv>${t('savepb')}</button><button id=ms>${t('meas')}</button><button id=bk>${t('back')}</button>`;
+q('#th').onchange=e=>{localStorage.setItem('btt',e.target.value);applyTh()};q('#lg').onchange=e=>{lang=e.target.value;localStorage.setItem('btl',lang);sett()};
+q('#sv').onclick=()=>savePB((+q('#pm').value||0)*60+(+q('#ps').value||0));q('#ms').onclick=meas;q('#bk').onclick=menu}
+function savePB(sec){if(!(sec>0))return;if(sec>120&&!confirm(t('c2')))return;if(sec>300&&!confirm(t('c5')))return;
+const r=LG.pbAccept(st.pb,sec,LG.dk());if(r.capped)alert(t('cap').replace('{x}',mmss(r.sec)));st.pb.push({d:LG.dk(),s:r.sec});save();sett()}
+function meas(){$.innerHTML=`<h1>${t('meas')}</h1><p>${S1[lang]}</p><p>${t('pbg')}</p><div class=big id=sw>0:00</div><button class=p id=g>${t('begin')}</button><button id=bk>${t('back')}</button>`;
+let t0,iv;q('#bk').onclick=()=>{clearInterval(iv);sett()};
+q('#g').onclick=()=>{if(!t0){t0=Date.now();q('#g').textContent=t('end');iv=setInterval(()=>q('#sw').textContent=mmss(Math.floor((Date.now()-t0)/1000)),200)}
+else{clearInterval(iv);const s=Math.floor((Date.now()-t0)/1000);$.innerHTML=`<h1>${mmss(s)}</h1><button class=p id=u>${t('use')}</button><button id=d>${t('disc')}</button>`;q('#u').onclick=()=>savePB(s);q('#d').onclick=sett}}}
 function tn(at,f){const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(.12,at+.03);g.gain.exponentialRampToValueAtTime(.001,at+.25);o.connect(g).connect(ac.destination);o.start(at);o.stop(at+.3)}
-const say=(x,ms)=>tm.push(setTimeout(()=>{const u=new SpeechSynthesisUtterance(x);u.lang=lang=='nl'?'nl-NL':'en-US';speechSynthesis.speak(u)},ms));
+function sp(x,done){const u=new SpeechSynthesisUtterance(x);u.lang=lang=='nl'?'nl-NL':'en-US';u.rate=.85;u.pitch=.95;
+const v=speechSynthesis.getVoices().filter(y=>y.lang.toLowerCase().startsWith(lang));u.voice=v.find(y=>/female|natural|neural/i.test(y.name))||v[0]||null;
+if(done){let f=0;const g=()=>{if(!f){f=1;done()}};u.onend=g;tm.push(setTimeout(g,45000))}speechSynthesis.speak(u)}
+const say=(x,ms)=>tm.push(setTimeout(()=>run_&&sp(x),ms));
 async function wlock(){try{wl=await navigator.wakeLock.request('screen')}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(run_&&document.visibilityState=='visible')wlock()});
 function stopAll(){run_=0;cancelAnimationFrame(raf);tm.forEach(clearTimeout);tm=[];speechSynthesis.cancel();ac&&ac.close();wl&&wl.release()}
-async function run(len,p){const pl=LG.plan(len,p);run_=1;ac=new AudioContext();await ac.resume();wlock();
-const t0=ac.currentTime+1.5,z=pl[pl.length-1],end=z.t+z.i+z.o,w=Math.min(p*30,len*30);
-pl.forEach(b=>{tn(t0+b.t,520);tn(t0+b.t+b.i,390)});if(p){say(t('slow'),1500);say(t('tgt'),1500+w*1000)}
+async function run(len,p){run_=1;ac=new AudioContext();await ac.resume();wlock();const pl=LG.plan(len,p),a=LG.P[p],w=Math.min(p*30,len*30);
 $.innerHTML=`<p class=m>${t('ready')}</p><div id=c></div><div class=big id=ph></div><p class=m id=rm style="text-align:center"></p><button id=x>${t('stop')}</button>`;
+q('#x').onclick=()=>{stopAll();scuba()};
+sp(T[lang].i2(a[0],a[1],p),()=>{if(!run_)return;t('cd').forEach((x,i)=>tm.push(setTimeout(()=>run_&&sp(x),i*1000)));tm.push(setTimeout(()=>run_&&go(pl,len,p,w),3500))})}
+function go(pl,len,p,w){const t0=ac.currentTime+.3,z=pl[pl.length-1],end=z.t+z.i+z.o;
+pl.forEach(b=>{tn(t0+b.t,520);tn(t0+b.t+b.i,390)});if(p)say(t('tgt'),w*1000+300);
+for(let s=30;s<end-10;s+=30)if(!p||Math.abs(s-w)>5)say(t('pr')(s),s*1000+300);
 let k=0;(function f(){const n=ac.currentTime-t0;if(n>=end)return fin(len,p);
 if(n>=0){while(k<pl.length-1&&n>=pl[k+1].t)k++;const b=pl[k],u=n-b.t,inh=u<b.i,r=inh?u/b.i:1-(u-b.i)/b.o;
-c.style.transform=`scale(${.5+.5*r})`;ph.textContent=inh?t('in'):t('out');rm.textContent=Math.ceil((end-n)/60)+' min'}
-raf=requestAnimationFrame(f)})();x.onclick=()=>{stopAll();home()}}
+q('#c').style.transform=`scale(${.5+.5*r})`;q('#ph').textContent=inh?t('in'):t('out');q('#rm').textContent=Math.ceil((end-n)/60)+' min'}
+raf=requestAnimationFrame(f)})()}
 function fin(len,p){stopAll();$.innerHTML=`<h1>${t('q')}</h1>`+t('a').map((a,i)=>`<button data-v=${i}>${a}</button>`).join('');
 $.querySelectorAll('button').forEach(b=>b.onclick=()=>{if(b.dataset.v==0){LG.record(st,LG.dk(),LG.lvl(len,p));st.log.push([LG.dk(),len,p]);st.log=st.log.slice(-200);
-if(st.raw>st.cap&&st.cap<25&&confirm(`${t('ext')} ${LG.L[st.cap].len} ${t('min')}`))LG.extend(st)}save();home()})}
+if(st.raw>st.cap&&st.cap<25&&confirm(`${t('ext')} ${LG.L[st.cap].len} ${t('min')}`))LG.extend(st)}save();scuba()})}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
-home();
+menu();
 </script></body></html>

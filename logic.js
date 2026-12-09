@@ -18,6 +18,9 @@ function extend(s){s.cap=Math.min(25,s.cap+1);s.C=Math.min(s.raw,s.cap);s.LM=Mat
 // breath list: warm-up steps through paces from 2/4, 30 s per step, max 50% of session
 function plan(len,p){const T=len*60,w=Math.min(p*30,T/2),sd=p?w/p:0,o=[];let t=0;
  while(t<T){const i=p&&t<w?Math.floor(t/sd):p,[a,b]=P[i];o.push({t,i:a,o:b});t+=a+b}return o}
-g.Logic={P,L,lvl,dk,add,newState,ev,gaps,record,extend,plan};
+// PB: a new value may rise at most 20% above the first PB saved within the last 28 days
+function pbAccept(list,sec,today){const w=list.filter(e=>(new Date(today)-new Date(e.d))/864e5<28);
+ if(w.length){const cap=Math.floor(w[0].s*1.2);if(sec>cap)return{sec:cap,capped:true}}return{sec,capped:false}}
+g.Logic={P,L,lvl,dk,add,newState,ev,gaps,record,extend,plan,pbAccept};
 if(typeof module!=='undefined')module.exports=g.Logic;
 })(typeof window!=='undefined'?window:globalThis);
