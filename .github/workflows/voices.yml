@@ -1,0 +1,31 @@
+name: Generate voice clips
+on:
+  workflow_dispatch:
+    inputs:
+      voice:
+        description: "Voice: all, nl_f, nl_m, en_f or en_m"
+        default: "en_f"
+      ids:
+        description: "Clip ids to make (leave empty for all clips)"
+        default: "intro_3,praise_1"
+permissions:
+  contents: write
+jobs:
+  make:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: python generate_clips.py
+        env:
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+          ONLY: ${{ inputs.voice }}
+          IDS: ${{ inputs.ids }}
+      - run: |
+          git config user.name "voice-bot"
+          git config user.email "voice-bot@users.noreply.github.com"
+          git add audio
+          git diff --cached --quiet || (git commit -m "Add voice clips" && git push)
