@@ -8,6 +8,8 @@ VOICES = {"nl_f": ("nl", "D6MRWCKoavI2xUJXmaCb"),   # Jennifer
 MODELS = [os.environ.get("MODEL") or "eleven_v4", "eleven_multilingual_v2"]
 only = os.environ.get("ONLY") or "all"
 ids = {x for x in (os.environ.get("IDS") or "").replace(" ", "").split(",") if x}
+if "all" in ids: ids = set()                  # "all" or empty = every clip
+print("voice:", only, "| clips:", ", ".join(sorted(ids)) or "all", flush=True)
 dry, key = os.environ.get("DRY"), os.environ.get("ELEVENLABS_API_KEY")
 if not dry and not key: sys.exit("ELEVENLABS_API_KEY is missing (add it as a repository secret)")
 rows = list(csv.DictReader(open("clips.csv", encoding="utf-8")))
@@ -33,15 +35,15 @@ def norm(p):   # same loudness for every clip, plus 0.3 s of silence at the end
                        "loudnorm=I=-18:TP=-2:LRA=7,apad=pad_dur=0.3", "-b:a", "64k", t]).returncode == 0:
         os.replace(t, p)
 
-n = 0
+n = skipped = 0
 for vk, (lang, vid) in VOICES.items():
     if only not in ("all", vk): continue
     for r in rows:
         if ids and r["id"] not in ids: continue
         out = f"audio/{vk}/{r['id']}.mp3"
-        if os.path.exists(out): continue          # never spends credits twice
+        if os.path.exists(out): skipped += 1; continue   # never spends credits twice
         print("DRY" if dry else "make", out)
         if dry: continue
         os.makedirs(os.path.dirname(out), exist_ok=True)
         open(out, "wb").write(speak(r[lang], vid)); norm(out); n += 1
-print("done,", n, "new clips")
+print("done,", n, "new clips,", skipped, "already existed")
