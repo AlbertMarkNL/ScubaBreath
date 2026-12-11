@@ -4,10 +4,10 @@ on:
     inputs:
       voice:
         description: "Voice: all, nl_f, nl_m, en_f or en_m"
-        default: "en_f"
+        default: "nl_f"
       ids:
-        description: "Clip ids to make (leave empty for all clips)"
-        default: "intro_3,praise_1"
+        description: "Clip ids, comma separated, or all"
+        default: "all"
 permissions:
   contents: write
 jobs:
