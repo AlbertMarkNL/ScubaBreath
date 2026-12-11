@@ -18,9 +18,11 @@ function extend(s){s.cap=Math.min(25,s.cap+1);s.C=Math.min(s.raw,s.cap);s.LM=Mat
 // breath list: warm-up steps through paces from 2/4, 30 s per step, max 50% of session
 function plan(len,p){const T=len*60,w=Math.min(p*30,T/2),sd=p?w/p:0,o=[];let t=0;
  while(t<T){const i=p&&t<w?Math.floor(t/sd):p,[a,b]=P[i];o.push({t,i:a,o:b});t+=a+b}return o}
-// PB: a new value may rise at most 20% above the first PB saved within the last 28 days
+// PB: more than 20% above the first PB of the last 28 days is only a warning, never a cap
 function pbAccept(list,sec,today){const w=list.filter(e=>(new Date(today)-new Date(e.d))/864e5<28);
- if(w.length){const cap=Math.floor(w[0].s*1.2);if(sec>cap)return{sec:cap,capped:true}}return{sec,capped:false}}
-g.Logic={P,L,lvl,dk,add,newState,ev,gaps,record,extend,plan,pbAccept};
+ return w.length&&sec>w[0].s*1.2?{sec,over:true,base:w[0].s}:{sec,over:false,base:null}}
+// user picks a level freely: new baseline for current and highest, history cleared
+function setLevel(s,n){s.C=s.LM=s.raw=n;s.cap=Math.max(s.cap,n);s.day={};s.last=null}
+g.Logic={P,L,lvl,dk,add,newState,ev,gaps,record,extend,plan,pbAccept,setLevel};
 if(typeof module!=='undefined')module.exports=g.Logic;
 })(typeof window!=='undefined'?window:globalThis);

@@ -12,13 +12,13 @@ label{color:var(--mu);display:block;margin:.5rem 0 .2rem}.m{color:var(--mu);font
 .big{font:400 2.4rem Georgia,serif;text-align:center}
 </style></head><body><div id="app"></div><script src="logic.js"></script><script>
 const $=document.getElementById('app'),LG=Logic,q=s=>$.querySelector(s);
-let st=JSON.parse(localStorage.getItem('bt1')||'null')||LG.newState(),lang=localStorage.getItem('btl')||(navigator.language.startsWith('nl')?'nl':'en'),ac,wl,raf,run_=0,tm=[];st.pb=st.pb||[];
+let pers=false,st=JSON.parse(localStorage.getItem('bt1')||'null')||LG.newState(),lang=localStorage.getItem('btl')||(navigator.language.startsWith('nl')?'nl':'en'),ac,wl,raf,run_=0,tm=[];st.pb=st.pb||[];
 const vg=()=>localStorage.getItem('btv')||'f',th=()=>localStorage.getItem('btt')||'dark',mmss=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 function applyTh(){document.documentElement.dataset.theme=th();document.querySelector('meta[name=theme-color]').content=th()=='dark'?'#0a1418':'#f3f6f5'}
 const S1={nl:"Je adem inhouden brengt altijd risico's met zich mee. Train alleen liggend op je bed. Nooit in of bij water, nooit tijdens het autorijden. Niet na alcohol. Train alleen als je je goed voelt. Word je duizelig, krijg je tintelingen of verandert je zicht: stop en bespreek dit met een arts. Jij bepaalt zelf wanneer je stopt. Veilig en voorzichtig trainen is je eigen verantwoordelijkheid.",
 en:"Holding your breath always carries risk. Train only lying on your bed. Never in or near water, never while driving. Not after alcohol. Train only when you feel well. If you feel dizzy, tingly or notice changes in your vision, stop and talk to a medical professional. You decide when to stop. Training carefully and safely is your own responsibility."};
 const lab=s=>{const m=Math.floor(s/60);return lang=='nl'?(s<60?s+' seconden':m+(m>1?' minuten':' minuut')+(s%60?' en 30 seconden':'')):(s<60?s+' seconds':m+(m>1?' minutes':' minute')+(s%60?' and 30 seconds':''))};
-const T={nl:{m1:'Scuba ademtraining',m2:'Freedive ademtraining',m3:'Instellingen',soon:'binnenkort',back:'Terug',theme:'Thema',dark:'Donker',light:'Licht',lg:'Taal',vc:'Stem',vf:'Vrouw',vm:'Man',
+const T={nl:{m1:'Scuba ademtraining',m2:'Freedive ademtraining',m3:'Instellingen',soon:'binnenkort',back:'Terug',theme:'Thema',dark:'Donker',light:'Licht',lg:'Taal',vc:'Stem',vf:'Vrouw',vm:'Man',c20:'Dit is meer dan 20% boven je PB van de afgelopen 4 weken ({x}). Een hoger PB betekent zwaardere tabellen. Zorg dat het een ontspannen hold is, geen forceren. Toch gebruiken?',bkh:'Back-up',ex:'Back-up opslaan',im:'Back-up terugzetten',imc:'Dit vervangt je gegevens op dit toestel. Doorgaan?',imerr:'Dit bestand is geen geldige back-up.',pers:'Opslag beschermd',yes:'ja',no:'nee',sl:'Mijn niveau instellen',slw:'Kies een niveau dat je comfortabel kunt volhouden. Hogere niveaus betekenen langzamer ademen. Merk je luchthonger of duizeligheid: kies een lager niveau. Dit vervangt je huidige niveau en voortgang.',setb:'Niveau instellen',
 pb:'Persoonlijk record (ontspannen hold)',pbnone:'Nog geen PB',mn:'minuten',sc:'seconden',savepb:'PB opslaan',meas:'Meten met stopwatch',
 c2:'Een PB boven 2:00 is gevorderd. Zorg dat het een ontspannen hold is, geen forceren. Doorgaan?',c5:'Meer dan 5 minuten je adem inhouden is uitzonderlijk. Weet je zeker dat je het goed hebt ingevoerd?',
 cap:'Je PB mag binnen 4 weken maximaal 20% stijgen. Opgeslagen als {x}. Meet later opnieuw voor een hogere waarde.',
@@ -28,7 +28,7 @@ intro:"Dit is een ademhalingsoefening. Zit of lig ontspannen, in een veilige omg
 i2:(i,o,p)=>`Ga comfortabel zitten of liggen en maak je klaar. Vandaag doen we ${i} seconden in en ${o} seconden uit.${p?' We beginnen met opwarmen op 2 seconden in en 4 seconden uit, en vertragen geleidelijk.':''} Maak je klaar.`,cd:['drie','twee','één'],
 pr:s=>`Goed bezig. ${lab(s)}. Blijf ontspannen. Adem in, eerst je buik.`,tgt:'Dit is je tempo voor de rest van de sessie.',
 in:'In',out:'Uit',stop:'Stop',q:'Hield je het tempo vol?',a:['Helemaal','Meer dan de helft','Minder dan de helft'],ext:'Verlengen naar',min:'minuten?',ready:'Even geduld: de uitleg start zo.'},
-en:{m1:'Scuba breath training',m2:'Free dive breath training',m3:'Settings',soon:'soon',back:'Back',theme:'Theme',dark:'Dark',light:'Light',lg:'Language',vc:'Voice',vf:'Female',vm:'Male',
+en:{m1:'Scuba breath training',m2:'Free dive breath training',m3:'Settings',soon:'soon',back:'Back',theme:'Theme',dark:'Dark',light:'Light',lg:'Language',vc:'Voice',vf:'Female',vm:'Male',c20:'This is more than 20% above your PB of the last 4 weeks ({x}). A higher PB means harder tables. Make sure it is a relaxed hold, not a push. Use it anyway?',bkh:'Backup',ex:'Save backup',im:'Restore backup',imc:'This replaces your data on this device. Continue?',imerr:'This file is not a valid backup.',pers:'Storage protected',yes:'yes',no:'no',sl:'Set my level',slw:'Choose a level you can keep up comfortably. Higher levels mean slower breathing. If you notice air hunger or dizziness, choose a lower level. This replaces your current level and progress.',setb:'Set level',
 pb:'Personal best (relaxed hold)',pbnone:'No PB yet',mn:'minutes',sc:'seconds',savepb:'Save PB',meas:'Measure with stopwatch',
 c2:'A PB over 2:00 is advanced. Make sure it is a relaxed hold, not a push. Continue?',c5:'Holding your breath longer than 5 minutes is exceptional. Are you sure you entered it correctly?',
 cap:'Your PB can rise at most 20% within 4 weeks. Saved as {x}. Re-test later for a higher value.',
@@ -45,20 +45,26 @@ $.innerHTML=`<h1>Breath</h1><button class=p id=a>${t('m1')}</button><button disa
 function scuba(){const C=LG.L[st.C-1],M=LG.L[st.LM-1];
 $.innerHTML=`<h1>${t('m1')}</h1><p class=m>${t('lvl')} ${st.C} · ${C.len} min · ${LG.P[C.p].join('/')} · ${t('mx')} ${st.LM}</p>
 <div><label>${t('len')}</label><select id=l>${opts(2,M.len,C.len)}</select><label>${t('pace')}</label><select id=p>${LG.P.slice(0,M.p+1).map((x,i)=>`<option value=${i} ${i==C.p?'selected':''}>${x.join('/')}</option>`).join('')}</select></div>
-<button class=p id=s>${t('go')}</button><button id=bk>${t('back')}</button>`;
-q('#s').onclick=()=>brief(+q('#l').value,+q('#p').value);q('#bk').onclick=menu}
+<button class=p id=s>${t('go')}</button><button id=sl>${t('sl')}</button><button id=bk>${t('back')}</button>`;
+q('#sl').onclick=lvlpick;q('#s').onclick=()=>brief(+q('#l').value,+q('#p').value);q('#bk').onclick=menu}
+function lvlpick(){$.innerHTML=`<h1>${t('sl')}</h1><p>${t('slw')}</p><select id=lv>${LG.L.map((x,i)=>`<option value=${i+1} ${i+1==st.C?'selected':''}>${t('lvl')} ${i+1} · ${x.len} min · ${LG.P[x.p].join('/')}</option>`).join('')}</select><button class=p id=ok>${t('setb')}</button><button id=bk>${t('back')}</button>`;
+q('#ok').onclick=()=>{LG.setLevel(st,+q('#lv').value);save();scuba()};q('#bk').onclick=scuba}
 function brief(len,p){$.innerHTML=`<h1>${t('m1')}</h1><p>${t('intro')}</p><button class=p id=s>${t('ok')}</button><button id=bk>${t('back')}</button>`;q('#s').onclick=()=>run(len,p);q('#bk').onclick=scuba}
 function sett(){const l=st.pb[st.pb.length-1],o=(v,n,c)=>`<option value=${v} ${c==v?'selected':''}>${n}</option>`;
 $.innerHTML=`<h1>${t('m3')}</h1><label>${t('theme')}</label><select id=th>${o('dark',t('dark'),th())}${o('light',t('light'),th())}</select>
 <label>${t('lg')}</label><select id=lg>${o('nl','Nederlands',lang)}${o('en','English',lang)}</select>
-<label>${t('vc')}</label><select id=vc>${o('f',t('vf'),vg())}${o('m',t('vm'),vg())}</select>
+<label>${t('vc')}</label><select id=vc>${o('f',t('vf'),vg())}${o('m',t('vm'),vg())}</select><p class=m id=va></p>
 <h1>${t('pb')}</h1><p class=m>${l?mmss(l.s)+' · '+l.d:t('pbnone')}</p>
 <div style="display:flex;gap:.5rem"><input id=pm type=number min=0 inputmode=numeric placeholder="${t('mn')}"><input id=ps type=number min=0 max=59 inputmode=numeric placeholder="${t('sc')}"></div>
-<button class=p id=sv>${t('savepb')}</button><button id=ms>${t('meas')}</button><button id=bk>${t('back')}</button><p class=m>app v4</p>`;
-q('#vc').onchange=e=>localStorage.setItem('btv',e.target.value);q('#th').onchange=e=>{localStorage.setItem('btt',e.target.value);applyTh()};q('#lg').onchange=e=>{lang=e.target.value;localStorage.setItem('btl',lang);sett()};
-q('#sv').onclick=()=>savePB((+q('#pm').value||0)*60+(+q('#ps').value||0));q('#ms').onclick=meas;q('#bk').onclick=menu}
+<button class=p id=sv>${t('savepb')}</button><button id=ms>${t('meas')}</button><h1>${t('bkh')}</h1><p class=m>${t('pers')}: ${pers?t('yes'):t('no')}</p><button id=ex>${t('ex')}</button><button id=imb>${t('im')}</button><input id=im type=file accept=application/json hidden><button id=bk>${t('back')}</button><p class=m>app v6</p>`;
+q('#vc').onchange=e=>localStorage.setItem('btv',e.target.value);Promise.all(['f','m'].map(g=>fetch('audio/'+lang+'_'+g+'/intro_0.mp3',{method:'HEAD'}).then(r=>r.ok).catch(()=>false))).then(([f,m])=>{const e=q('#va');if(e)e.textContent=t('vf')+(f?' ✓':' ✗')+' · '+t('vm')+(m?' ✓':' ✗')});q('#th').onchange=e=>{localStorage.setItem('btt',e.target.value);applyTh()};q('#lg').onchange=e=>{lang=e.target.value;localStorage.setItem('btl',lang);sett()};
+q('#sv').onclick=()=>savePB((+q('#pm').value||0)*60+(+q('#ps').value||0));q('#ms').onclick=meas;q('#bk').onclick=menu;
+q('#ex').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({app:'breath',v:5,st,lang,th:th(),vg:vg()})],{type:'application/json'}));a.download='breath-backup-'+LG.dk()+'.json';a.click()};
+q('#imb').onclick=()=>q('#im').click();
+q('#im').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());if(d.app!='breath'||!d.st||!d.st.day)throw 0;if(!confirm(t('imc')))return;
+localStorage.setItem('bt1',JSON.stringify(d.st));localStorage.setItem('btl',d.lang||lang);localStorage.setItem('btt',d.th||'dark');localStorage.setItem('btv',d.vg||'f');location.reload()}catch(x){alert(t('imerr'))}}}
 function savePB(sec){if(!(sec>0))return;if(sec>120&&!confirm(t('c2')))return;if(sec>300&&!confirm(t('c5')))return;
-const r=LG.pbAccept(st.pb,sec,LG.dk());if(r.capped)alert(t('cap').replace('{x}',mmss(r.sec)));st.pb.push({d:LG.dk(),s:r.sec});save();sett()}
+const r=LG.pbAccept(st.pb,sec,LG.dk());if(r.over&&!confirm(t('c20').replace('{x}',mmss(r.base))))return;st.pb.push({d:LG.dk(),s:sec});save();sett()}
 function meas(){$.innerHTML=`<h1>${t('meas')}</h1><p>${S1[lang]}</p><p>${t('pbg')}</p><div class=big id=sw>0:00</div><button class=p id=g>${t('begin')}</button><button id=bk>${t('back')}</button>`;
 let t0,iv;q('#bk').onclick=()=>{clearInterval(iv);sett()};
 q('#g').onclick=()=>{if(!t0){t0=Date.now();q('#g').textContent=t('end');iv=setInterval(()=>q('#sw').textContent=mmss(Math.floor((Date.now()-t0)/1000)),200)}
@@ -72,7 +78,9 @@ async function wlock(){try{wl=await navigator.wakeLock.request('screen')}catch(e
 document.addEventListener('visibilitychange',()=>{if(run_&&document.visibilityState=='visible')wlock()});
 function stopAll(){run_=0;cancelAnimationFrame(raf);tm.forEach(clearTimeout);tm=[];speechSynthesis.cancel();ac&&ac.close();wl&&wl.release()}
 const cache={};
-async function clip(id){const k=lang+'_'+vg()+'/'+id;if(!(k in cache)){try{const r=await fetch('audio/'+k+'.mp3');if(!r.ok)throw 0;cache[k]=await ac.decodeAudioData(await r.arrayBuffer())}catch(e){return null}}return cache[k]}
+const cerr={};
+async function clip(id){const k=lang+'_'+vg()+'/'+id;if(!(k in cache)){let step='fetch';try{const r=await fetch('audio/'+k+'.mp3');if(!r.ok){cerr[id]='HTTP '+r.status;return null}
+step='decode';cache[k]=await ac.decodeAudioData(await r.arrayBuffer())}catch(e){cerr[id]=step+': '+((e&&e.name)||e);return null}}return cache[k]}
 function play(b,at){const s=ac.createBufferSource();s.buffer=b;s.connect(ac.destination);s.start(at)}
 function tones(pl,t0){pl.forEach(b=>{tn(t0+b.t,520);tn(t0+b.t+b.i,390)})}
 function anim(pl,t0,stop,end,len,p){let k=0;(function f(){const n=ac.currentTime-t0;if(n>=stop)return fin(len,p);
@@ -85,7 +93,7 @@ q('#x').onclick=()=>{stopAll();scuba()};
 const ids=['intro_'+p,...(p?['warmup','target']:[]),'ready','n3','n2','n1','end','praise_1','praise_2','praise_3',...Array.from({length:Math.floor(len)},(_,i)=>'min_'+(i+1))],B={};
 await Promise.all(ids.map(async id=>B[id]=await clip(id)));if(!run_)return;
 const miss=ids.filter(id=>!B[id]),vk=lang+'_'+vg();
-q('#st').textContent=miss.length?(lang=='nl'?'telefoonstem · mist':'phone voice · missing')+' ('+vk+'): '+miss[0]+(miss.length>1?' +'+(miss.length-1):''):'clips '+vk;
+q('#st').textContent=miss.length?(lang=='nl'?'telefoonstem · mist':'phone voice · missing')+' ('+vk+'): '+miss[0]+(miss.length>1?' +'+(miss.length-1):'')+' → '+(cerr[miss[0]]||'?')+' · '+new URL('audio/'+vk+'/'+miss[0]+'.mp3',location.href).href:'clips '+vk;
 if(miss.length)return runTTS(pl,len,p,w,end,a);   // a clip is missing: use the phone voice
 let at=ac.currentTime+.4;['intro_'+p,...(p?['warmup']:[]),'ready'].forEach(id=>{play(B[id],at);at+=B[id].duration+.3});
 ['n3','n2','n1'].forEach((id,i)=>play(B[id],at+i));const t0=at+3;tones(pl,t0);
@@ -98,6 +106,7 @@ for(let s=30;s<end-10;s+=30)if(!p||Math.abs(s-w)>5)say(t('pr')(s),s*1000+300);an
 function fin(len,p){stopAll();$.innerHTML=`<h1>${t('q')}</h1>`+t('a').map((a,i)=>`<button data-v=${i}>${a}</button>`).join('');
 $.querySelectorAll('button').forEach(b=>b.onclick=()=>{if(b.dataset.v==0){LG.record(st,LG.dk(),LG.lvl(len,p));st.log.push([LG.dk(),len,p]);st.log=st.log.slice(-200);
 if(st.raw>st.cap&&st.cap<25&&confirm(`${t('ext')} ${LG.L[st.cap].len} ${t('min')}`))LG.extend(st)}save();scuba()})}
+navigator.storage&&navigator.storage.persist&&navigator.storage.persist().then(x=>pers=x);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 menu();
 </script></body></html>
