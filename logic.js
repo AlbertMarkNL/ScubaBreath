@@ -23,6 +23,22 @@ function pbAccept(list,sec,today){const w=list.filter(e=>(new Date(today)-new Da
  return w.length&&sec>w[0].s*1.2?{sec,over:true,base:w[0].s}:{sec,over:false,base:null}}
 // user picks a level freely: new baseline for current and highest, history cleared
 function setLevel(s,n){s.C=s.LM=s.raw=n;s.cap=Math.max(s.cap,n);s.day={};s.last=null}
-g.Logic={P,L,lvl,dk,add,newState,ev,gaps,record,extend,plan,pbAccept,setLevel};
+// ---- freediving CO2 table (rest before each hold: 2:00 down to 0:15)
+const co2Rest=i=>120-15*(i-1);
+const fdNew=()=>({pct:50,okStreak:0,failStreak:0,succ:0,days:[],slots:[],did:[],through:null});
+const wday=k=>new Date(k+'T12:00:00Z').getUTCDay();
+function fdSlots(f,today){const y=add(today,-1);
+ if(f.days.length&&f.through)for(let k=add(f.through,1);k<=y;k=add(k,1))if(f.days.includes(wday(k)))f.slots.push({d:k,done:f.did.includes(k)});
+ f.through=y}
+// missed = open scheduled slots before today; a session on a non-scheduled day fills the oldest one
+function fdStart(f,today){fdSlots(f,today);let n=f.slots.filter(s=>!s.done&&s.d<today).length;
+ if(n&&!f.days.includes(wday(today)))n--;
+ return n>=6?{n,rePB:true}:n>=4?{n,d:-5}:n>=2?{n,d:-2.5}:{n,noRise:n==1}}
+function fdApply(f,r,today){if(r.d)f.pct=Math.max(50,f.pct+r.d);f.slots.forEach(s=>{if(!s.done&&s.d<today)s.done=true})}
+function fdFinish(f,o){if(!f.did.includes(o.today))f.did=[...f.did,o.today].slice(-60);
+ if(o.success){f.succ++;f.failStreak=0;if(!o.noRise&&++f.okStreak>=2){f.pct=Math.min(70,f.pct+2.5);f.okStreak=0}}
+ else{f.okStreak=0;f.failStreak++}
+ return f.failStreak>=6?'auto':f.failStreak==3?'prompt':null}
+g.Logic={P,L,lvl,dk,add,newState,ev,gaps,record,extend,plan,pbAccept,setLevel,co2Rest,fdNew,fdStart,fdApply,fdFinish};
 if(typeof module!=='undefined')module.exports=g.Logic;
 })(typeof window!=='undefined'?window:globalThis);

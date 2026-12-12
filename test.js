@@ -6,4 +6,15 @@ console.log('level(10min,4/8)=',L.lvl(10,6),'level(2min,4/8)=',L.lvl(2,6),'level
 const pa=(l,x,d)=>JSON.stringify(L.pbAccept(l,x,d));const l1=[{d:'2026-12-01',s:100}];
 [[pa([],300,'2026-12-09'),'{"sec":300,"over":false,"base":null}'],[pa(l1,150,'2026-12-09'),'{"sec":150,"over":true,"base":100}'],[pa(l1,110,'2026-12-09'),'{"sec":110,"over":false,"base":null}'],[pa(l1,150,'2027-01-05'),'{"sec":150,"over":false,"base":null}']].forEach(([a,b],i)=>{if(a!=b){bad++;console.log('FAIL pb',i+1,a)}else console.log('ok pb',i+1)});
 {const s=L.newState();L.record(s,'2026-01-01',9);L.setLevel(s,20);L.record(s,'2026-02-01',20);const ok=s.C==20&&s.LM==20&&s.cap>=20;if(!ok)bad++;console.log(ok?'ok':'FAIL','setLevel',s.C,s.LM,s.cap)}
+{const chk=(n,a,b)=>{const ok=JSON.stringify(a)==JSON.stringify(b);if(!ok)bad++;console.log(ok?'ok':'FAIL',n,JSON.stringify(a))};
+chk('co2 rests',[1,2,3,4,5,6,7,8].map(L.co2Rest),[120,105,90,75,60,45,30,15]);
+let f=L.fdNew();f.days=[1];L.fdStart(f,'2026-01-05');chk('3 missed Mondays',L.fdStart(f,'2026-01-26'),{n:3,d:-2.5});
+f=L.fdNew();f.days=[1];L.fdStart(f,'2026-01-05');chk('5 missed',L.fdStart(f,'2026-02-09'),{n:5,d:-5});
+f=L.fdNew();f.days=[1];L.fdStart(f,'2026-01-05');chk('6 missed',L.fdStart(f,'2026-02-16'),{n:6,rePB:true});
+f=L.fdNew();f.days=[1];L.fdStart(f,'2026-01-05');chk('off-day fills one',L.fdStart(f,'2026-01-27'),{n:3,d:-2.5});
+f=L.fdNew();f.days=[1];L.fdStart(f,'2026-01-05');L.fdFinish(f,{today:'2026-01-05',success:true});chk('trained Monday, nothing missed',L.fdStart(f,'2026-01-12'),{n:0,noRise:false});
+f=L.fdNew();[1,2,3,4].forEach(()=>L.fdFinish(f,{success:true}));chk('4 successes: 55%',f.pct,55);
+f=L.fdNew();L.fdFinish(f,{success:true,noRise:true});L.fdFinish(f,{success:true});chk('noRise session does not count',[f.pct,f.okStreak],[50,1]);
+f=L.fdNew();const rs=[1,2,3,4,5,6].map(()=>L.fdFinish(f,{success:false}));chk('fail streak',rs,[null,null,'prompt',null,null,'auto']);
+f=L.fdNew();f.pct=52.5;L.fdApply(f,{d:-5},'2026-01-01');chk('floor 50%',f.pct,50)}
 process.exit(bad)
