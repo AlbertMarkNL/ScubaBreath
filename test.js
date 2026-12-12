@@ -17,4 +17,11 @@ f=L.fdNew();[1,2,3,4].forEach(()=>L.fdFinish(f,{success:true}));chk('4 successes
 f=L.fdNew();L.fdFinish(f,{success:true,noRise:true});L.fdFinish(f,{success:true});chk('noRise session does not count',[f.pct,f.okStreak],[50,1]);
 f=L.fdNew();const rs=[1,2,3,4,5,6].map(()=>L.fdFinish(f,{success:false}));chk('fail streak',rs,[null,null,'prompt',null,null,'auto']);
 f=L.fdNew();f.pct=52.5;L.fdApply(f,{d:-5},'2026-01-01');chk('floor 50%',f.pct,50)}
+{const chk=(n,a,b)=>{const ok=JSON.stringify(a)==JSON.stringify(b);if(!ok)bad++;console.log(ok?'ok':'FAIL',n,JSON.stringify(a))};
+let f=L.fdNew();f.days=[1];L.fdStart(f,'2026-01-05');const before=JSON.stringify(f);
+const p=L.fdPreview(f,'2026-01-26');chk('preview Monday: 3 missed, -2.5, planned today',[p.n,p.d,p.todayPlanned,p.done],[3,-2.5,true,false]);
+chk('preview does not change the real state',JSON.stringify(f),before);
+const q=L.fdPreview(f,'2026-01-27');chk('preview Tuesday: next planned day is Monday in 6 days',q.next,{wd:1,in:6});
+L.fdFinish(f,{today:'2026-01-26',success:true});chk('done today flag',L.fdPreview(f,'2026-01-26').done,true);
+chk('no days chosen: nothing to preview',L.fdPreview(L.fdNew(),'2026-01-26').next,null)}
 process.exit(bad)

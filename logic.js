@@ -39,6 +39,10 @@ function fdFinish(f,o){if(!f.did.includes(o.today))f.did=[...f.did,o.today].slic
  if(o.success){f.succ++;f.failStreak=0;if(!o.noRise&&++f.okStreak>=2){f.pct=Math.min(70,f.pct+2.5);f.okStreak=0}}
  else{f.okStreak=0;f.failStreak++}
  return f.failStreak>=6?'auto':f.failStreak==3?'prompt':null}
-g.Logic={P,L,lvl,dk,add,newState,ev,gaps,record,extend,plan,pbAccept,setLevel,co2Rest,fdNew,fdStart,fdApply,fdFinish};
+// notices for the home screens: what happens if the user starts now (never changes the real state)
+function fdNext(f,today){for(let i=1;i<=7;i++){const k=add(today,i);if(f.days.includes(wday(k)))return{wd:wday(k),in:i}}return null}
+function fdPreview(f,today){const r=fdStart(JSON.parse(JSON.stringify(f)),today);
+ return{...r,todayPlanned:f.days.includes(wday(today)),done:f.did.includes(today),next:fdNext(f,today)}}
+g.Logic={P,L,lvl,dk,add,newState,ev,gaps,record,extend,plan,pbAccept,setLevel,co2Rest,fdNew,fdStart,fdApply,fdFinish,fdPreview};
 if(typeof module!=='undefined')module.exports=g.Logic;
 })(typeof window!=='undefined'?window:globalThis);
